@@ -53,31 +53,36 @@ Coleta direta via APIs `yfinance`, `fredapi`, `bank of England`, `bank of Canada
 ## 2. Data Cleaning
 *   **Calendário:** o do BTC (diário, 7 dias por semana). Mercados fechados e séries mensais são preenchidos com forward fill.
 *   **Defasagem de publicação (anti-vazamento):** cada série macro é deslocada pelo tempo até a sua divulgação (`PUBLICATION_LAGS` em `config.py`): CPI dos EUA 45 dias, demais CPIs 55, médias mensais de juros 32–35, séries diárias do FRED 1. Sem isso, o CPI de janeiro aparecia em 01/01.
-*   **Nulos:** removidas as linhas iniciais nulas (feriado de 2016 e a janela aberta pela defasagem).
-*   **Notícias (GDELT):** duplicatas removidas por URL; tom ajustado pela média histórica (só passada) de cada fonte; agregação por dia UTC.
-*   Detalhes e justificativas: `pipeline2.md`.
+*   **Nulos:** a limpeza remove as linhas iniciais nulas (feriado de 2016). A defasagem é aplicada depois, num único lugar (`to_point_in_time`), e as primeiras linhas das séries defasadas ficam com NaN como período de aquecimento (convenção #26 do `pipeline3.md`).
+*   **Notícias (GDELT):** duplicatas removidas por URL; tom ajustado pela média histórica (só passada) de cada fonte; agregação por dia UTC (`news_daily.csv`) e por hora UTC (`news_hourly.csv`).
+*   Detalhes e justificativas: `pipeline2.md` e `pipeline3.md`.
 
 
-## 3. Feature Engineering 
-> Implementação final em `sources/modeling/features.py` (os indicadores foram implementados à mão, sem a biblioteca `ta`). Além dos itens abaixo: volatilidade realizada de 1/7/30 dias e de Parkinson, retornos de 5 dias, variações de juros em 90 dias, inflação em 12 meses e as features de notícias (tom ponderado de 1/3/7/30 dias, z-score do tom, volume de notícias, participação e tom de cada um dos 11 clusters).
+## 3. Feature Engineering
+> Implementação em `sources/modeling/features.py`. Os indicadores foram implementados à mão (sem a biblioteca `ta`, prevista no planejamento). Regra geral: toda feature da linha *t* usa só informação disponível até as 24h UTC de *t*.
 
-Para capturar a inércia do mercado, as variáveis brutas acima passarão pelas seguintes transformações matemáticas:
+### A. Bitcoin (17 features)
+*   **Retornos logarítmicos:** do dia, defasados ($T-1$ e $T-2$), de 7 e de 30 dias.
+    $$r_t = \ln(P_t / P_{t-1})$$
+*   **Volatilidade realizada** de 1, 7 e 30 dias (os componentes do modelo HAR), volatilidade de Parkinson (amplitude máxima−mínima) e volatilidade só dos dias de queda (7 dias).
+*   **Volume:** variação diária e z-score em relação aos 30 dias anteriores.
+*   **Indicadores técnicos:** distância do preço às médias móveis de 7 e 14 dias, RSI de 14 dias, posição nas Bandas de Bollinger de 20 dias (%B) e queda em relação ao máximo de 365 dias.
 
-### A. Atrasos Temporais (Lags)
-*   Deslocamento para o passado para que o modelo entenda a tendência.
-*   **Configuração:** $T-1$, $T-2$ e $T-3$ (dias anteriores) usando `.shift()` para variáveis de mercado diárias.
+### B. Mercado e macro (60 features)
+*   **Bolsas e câmbio:** retornos de 1 e 5 dias de 9 índices e 7 pares de moedas; retorno médio e volatilidade de 30 dias das bolsas globais e da Nasdaq.
+*   **Juros:** variação em 90 dias de cada taxa, variação de 5 dias do juro de 10 anos dos EUA e inclinação da curva americana (10 anos − Fed Funds). Os **níveis** de juros ficam fora dos modelos (mudam de patamar entre regimes; ver `pipeline2.md` #17).
+*   **Inflação:** variação em 12 meses de cada CPI (já com a defasagem de publicação) e a média global.
+*   **Calendário:** indicador de fim de semana.
 
-### B. Deltas (Variações e Retornos)
-*   Transformação de valores absolutos em velocidade.
-*   **Fórmula Base de Retorno:**
-    $$R_t = \frac{P_t - P_{t-1}}{P_{t-1}}$$
-*   **Configuração:** Retorno diário (ativos financeiros) e variação percentual mensal (CPI).
+### C. Notícias diárias
+*   Tom ponderado pelo número de notícias em janelas de 1, 3, 7 e 30 dias; z-score do tom (90 dias); momento do tom (3 dias − 30 dias); volume de notícias (log e z-score); participação de notícias negativas e positivas; dispersão do tom; participação, tom e z-score do volume de cada um dos 11 clusters.
+*   Na comparação final (base B), usa-se um núcleo de 10 dessas features, sem os clusters (`NEWS_DAILY_CORE`).
 
-### C. Indicadores Técnicos (Momento e Volatilidade)
-*   Aplicação da biblioteca `ta` nas variáveis mais voláteis (Bitcoin, Nasdaq e DXY).
-*   **SMA (Média Móvel Simples):** 7 e 14 dias.
-*   **RSI (Força Relativa):** 14 dias.
-*   **Bollinger Bands:** Média, Superior e Inferior (20 dias).
+### D. Notícias horárias (10 features, base C)
+*   Construídas a partir de `news_hourly.csv`, mas na escala **diária** (`hourly_news_features`): tom das últimas 3h e 6h antes das 24h UTC, tom tardio menos o do dia, tendência intradiária (2ª metade − 1ª), participação das últimas 6h no volume, pior e melhor hora (horas com ≥ 2 notícias), fração de horas com notícia, concentração no pico e horas desde a última notícia.
+
+### E. Conjuntos usados na modelagem final
+*   **A** = Bitcoin + mercado/macro (77 features); **B** = A + notícias diárias; **C** = A + notícias horárias. Na volatilidade, A = HAR + 6 variáveis de mercado. Detalhes em `pipeline3.md` (#27).
 
 ---
 

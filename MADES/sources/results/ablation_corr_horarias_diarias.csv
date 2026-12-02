@@ -1,0 +1,11 @@
+,max_abs_corr_com_diarias,feature_diaria_mais_parecida
+newsh_tone_last3h,0.4897949341905193,news_tone_1d
+newsh_tone_last6h,0.6148906032666872,news_tone_1d
+newsh_late_minus_day,0.08193185918611752,news_tone_z90
+newsh_intraday_trend,0.11278250769034881,news_tone_1d
+newsh_late_count_share,0.07834211502392802,news_count_z30
+newsh_worst_hour_tone,0.5773205419272798,news_tone_1d
+newsh_best_hour_tone,0.5976945634409038,news_tone_1d
+newsh_hours_with_news,0.828672287835939,news_log_count
+newsh_burst_share,0.5781710709301365,news_log_count
+newsh_hours_since_last,0.5001110596252734,news_log_count

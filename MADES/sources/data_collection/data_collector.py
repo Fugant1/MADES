@@ -1,3 +1,14 @@
+"""
+Coleta dos dados estruturados (FRED, yfinance, BoE, BCB, BoC, StatCan).
+
+Exige as API keys no .env (FRED_API_KEY). Os CSVs são salvos em sources/data/,
+um por fonte; depois, rode data_processing/struc_data_processing.py --local
+para unificá-los.
+
+Uso (a partir de MADES/sources):
+    python -m data_collection.data_collector
+"""
+import sys
 import pandas as pd
 import yfinance as yf
 from fredapi import Fred
@@ -8,6 +19,10 @@ import requests
 import warnings
 import os
 from dotenv import load_dotenv
+
+# Permite rodar o arquivo direto (python data_collection/data_collector.py)
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from data_collection.config import get_tickers
 
 class DataCollector:
@@ -470,3 +485,22 @@ class DataCollector:
             print(f"Erro ao coletar CANADA_CPI: {e}")
 
         return cpi_data
+
+#-----------------------------------------------------------------------------
+
+    def collect_all(self):
+        """
+        Coleta todas as fontes. Cada método salva o seu CSV em sources/data/.
+        Rodar apenas uma vez (exige as API keys).
+        """
+        self.get_fred_data()
+        self.get_yf_data()
+        self.get_btc_data()
+        self.get_uk_rate()
+        self.get_selic()
+        self.get_canada_rate()
+        self.get_canada_cpi()
+
+
+if __name__ == "__main__":
+    DataCollector().collect_all()

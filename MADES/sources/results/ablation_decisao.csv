@@ -1,0 +1,4 @@
+tarefa,conjunto,algoritmo,motivo
+direcao,A,LGBM,nenhum conjunto com notícias superou A após a correção de Holm
+volatilidade,A,HAR-X (Ridge),nenhum conjunto com notícias superou A após a correção de Holm
+compra_venda,B,LGBM,"B superou A (Δ = +0.030, p Holm = 0.000); a confirmar em 2025"

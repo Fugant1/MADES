@@ -1,6 +1,6 @@
+import argparse
 import numpy as np
 import pandas as pd
-import datasets as dt
 from pathlib import Path
 from scipy.cluster.hierarchy import linkage, fcluster
 from sklearn.preprocessing import normalize
@@ -12,15 +12,24 @@ class NewsProcessing:
     Pipeline dos dados não estruturados (GDELT GKG).
 
     Etapas:
-        1. load_news: junta os CSVs coletados e remove duplicatas por URL
+        1. load_news: carrega as notícias (HuggingFace ou CSVs originais) e remove duplicatas por URL
         2. build_concept_matrix: matriz binária notícia x conceito (80 temas + 50 organizações)
         3. select_k / cluster_concepts: agrupa os conceitos por coocorrência (Ward)
-        4. daily_features: agrega tudo por dia (UTC), no calendário do BTC
+        4. daily_features / hourly_features: agrega tudo por dia ou por hora (UTC)
+
+    Saídas em sources/data/: news_daily.csv, news_hourly.csv, news_clusters.csv
+    e news_k_selection.csv.
+
+    Uso (a partir de MADES/sources):
+        python -m data_processing.nlp_processing           # notícias do HuggingFace (padrão)
+        python -m data_processing.nlp_processing --local   # CSVs originais do BigQuery em sources/data/
 
     Todas as decisões estão justificadas em pipeline2.md.
     """
 
+    # CSVs originais (data_collection/nlp_collector.py) e o dataset que os reúne no HuggingFace
     NEWS_FILES = ["dados_bitcoin_gdelt_limpos.csv", "dados_bitcoin_gdelt_limpos_2.csv"]
+    HF_REPO = "Fugant1/gdelt_mades"
 
     # Stop-word de domínio: aparece em 99,64% das notícias (a busca foi por bitcoin)
     DOMAIN_STOPWORDS = {"ECON_BITCOIN"}
@@ -37,10 +46,14 @@ class NewsProcessing:
     TONE_NEG = -2.0
     TONE_POS = 2.0
 
-    def __init__(self, seed=42):
+    def __init__(self, seed=42, source="hf"):
+        """source: 'hf' (dataset publicado no HuggingFace) ou 'local' (CSVs originais em sources/data/)."""
+        if source not in ("hf", "local"):
+            raise ValueError("source deve ser 'hf' ou 'local'")
         script_dir = Path(__file__).parent.resolve()
         self.data_dir = script_dir.parent / "data"
         self.seed = seed
+        self.source = source
 
         self.df = None
         self.features = None
@@ -59,18 +72,30 @@ class NewsProcessing:
         items = str(raw).replace(",", ";").split(";")
         return list({i.strip() for i in items if i.strip() and not i.strip().isdigit()})
 
-    def load_news(self):
-        frames = []
-        # for name in self.NEWS_FILES:
-        #     path = self.data_dir / name
-        #     if path.exists():
-        #         frames.append(pd.read_csv(path))
-        #     else:
-        #         print(f"Aviso: {name} não encontrado em {self.data_dir}")
-        dts = dt.load_dataset("Fugant1/gdelt_mades")
-        df = dts['train'].to_pandas()  # Convert the Hugging Face Dataset to a Pandas DataFrame
+    def _load_raw_hf(self):
+        """Dataset publicado no HuggingFace: as duas coletas do BigQuery concatenadas."""
+        import datasets as dt
+        return dt.load_dataset(self.HF_REPO)["train"].to_pandas()
 
-        #df = pd.concat(frames, ignore_index=True).drop_duplicates(subset=["URL"]).reset_index(drop=True)
+    def _load_raw_local(self):
+        """CSVs originais gerados por data_collection/nlp_collector.py."""
+        frames = []
+        for name in self.NEWS_FILES:
+            path = self.data_dir / name
+            if path.exists():
+                frames.append(pd.read_csv(path))
+            else:
+                print(f"Aviso: {name} não encontrado em {self.data_dir}")
+        if not frames:
+            raise FileNotFoundError(f"Nenhum CSV do GDELT em {self.data_dir}. Rode data_collection/nlp_collector.py "
+                                    "ou use source='hf'.")
+        return pd.concat(frames, ignore_index=True)
+
+    def load_news(self):
+        df = self._load_raw_hf() if self.source == "hf" else self._load_raw_local()
+
+        # As duas coletas se sobrepõem em algumas notícias: removemos duplicatas por URL
+        df = df.drop_duplicates(subset=["URL"]).reset_index(drop=True)
         df["EventTimestamp"] = pd.to_datetime(df["EventTimestamp"], utc=True)
         df["Date"] = df["EventTimestamp"].dt.tz_localize(None).dt.normalize()
         df = df.sort_values("EventTimestamp").reset_index(drop=True)
@@ -323,6 +348,11 @@ class NewsProcessing:
 
 
 if __name__ == "__main__":
-    proc = NewsProcessing()
+    parser = argparse.ArgumentParser(description="Processamento das notícias do GDELT")
+    parser.add_argument("--local", action="store_true",
+                        help="usa os CSVs originais do BigQuery em sources/data/ em vez do HuggingFace")
+    args = parser.parse_args()
+
+    proc = NewsProcessing(source="local" if args.local else "hf")
     proc.run_daily()
     proc.run_hour()

@@ -153,13 +153,8 @@ Cada decisão tem: o que foi decidido, a justificativa e o que foi descartado. O
 1. **Estudo de eventos com eventos agendados** (FOMC, divulgação do CPI, aprovação de ETFs): o horário é conhecido de antemão, então não há causalidade reversa.
 2. **GDELT intradiário** (resolução de 15 min): testar se a notícia antecede o preço em horas.
 3. **Prever dias extremos / regimes de estresse**, retomando a parte da proposta original sobre "padrões extremos" (RBM/BAM), agora sobre um alvo que se mostrou previsível.
-4. **Republicar** a base estruturada no HuggingFace com a defasagem de publicação e publicar a base de notícias.
+4. **Republicar** a base estruturada no HuggingFace com a defasagem de publicação e publicar a base de notícias. *(Superado: a convenção #26 do [pipeline3.md](pipeline3.md) mantém a base do HuggingFace sem defasagem e a aplica num único lugar; a base de notícias foi publicada em `Fugant1/gdelt_mades`.)*
 
 ## Como reproduzir
 
-```bash
-cd MADES/sources
-python main.py
-```
-
-O `main.py` baixa a base estruturada do HuggingFace (aplicando a defasagem), processa as notícias (exige os CSVs do GDELT em `sources/data/`) e gera a base integrada. A análise e a modelagem estão em `notebooks/news_processing.ipynb`, `notebooks/integrated_eda.ipynb` e `notebooks/modeling_baseline.ipynb`.
+As instruções estão no documento mais recente: [pipeline3.md](pipeline3.md#como-reproduzir). A continuação dos próximos passos acima (notícias por hora, comparação A/B/C e modelo final) também está lá.

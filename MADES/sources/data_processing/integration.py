@@ -12,17 +12,35 @@ class DataIntegration:
     apenas informação disponível até as 24h UTC de t: o fechamento do BTC, o
     fechamento das bolsas (todas fecham antes das 24h UTC), as séries macro já
     divulgadas e as notícias publicadas no dia t.
+
+    Entradas: data/struc_pit_dataframe.csv (struc_data_processing.py) e
+    data/news_daily.csv (nlp_processing.py). Saída: data/integrated_dataframe.csv.
+
+    Uso (a partir de MADES/sources):
+        python -m data_processing.integration
     """
 
     def __init__(self):
         script_dir = Path(__file__).parent.resolve()
         self.data_dir = script_dir.parent / "data"
 
+    # Arquivo de entrada -> script que o gera (rodar a partir de MADES/sources)
+    INPUTS = {
+        "struc_pit_dataframe.csv": "python -m data_processing.struc_data_processing",
+        "news_daily.csv": "python -m data_processing.nlp_processing",
+    }
+
+    def _read_input(self, name):
+        path = self.data_dir / name
+        if not path.exists():
+            raise FileNotFoundError(f"'{path}' não encontrado. Gere-o antes com: {self.INPUTS[name]}")
+        return pd.read_csv(path, index_col="Date", parse_dates=True)
+
     def run(self, struc=None, news=None):
         if struc is None:
-            struc = pd.read_csv(self.data_dir / "struc_pit_dataframe.csv", index_col="Date", parse_dates=True)
+            struc = self._read_input("struc_pit_dataframe.csv")
         if news is None:
-            news = pd.read_csv(self.data_dir / "news_daily.csv", index_col="Date", parse_dates=True)
+            news = self._read_input("news_daily.csv")
 
         # Left join no calendário do BTC. Antes de 2017 não há notícias (NaN): essas
         # linhas ficam na base porque servem de aquecimento para as features de

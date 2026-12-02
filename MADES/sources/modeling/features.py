@@ -127,6 +127,69 @@ def news_features(df, n_clusters):
     return out
 
 
+# Conjunto enxuto de notícias diárias (base B da comparação A/B/C): o mesmo tipo de
+# informação das features horárias, sem os 33 indicadores por cluster, que somam
+# muitas colunas e não mostraram sinal (Granger por cluster, pipeline2.md #13)
+NEWS_DAILY_CORE = ["news_log_count", "news_count_z30", "news_tone_1d", "news_tone_3d", "news_tone_7d",
+                   "news_tone_z90", "news_tone_mom", "news_neg_share_7d", "news_pos_share_7d",
+                   "news_tone_disp_7d"]
+
+
+def hourly_news_features(hourly):
+    """
+    Features diárias construídas a partir da base HORÁRIA de notícias (base C).
+
+    A linha do dia t usa as notícias das 00h às 24h UTC de t, exatamente a mesma
+    informação da base diária, mas preserva QUANDO elas saíram. O alvo continua
+    sendo o retorno de t+1 (fechamento às 24h UTC), então não há vazamento.
+    A ideia é testar se o "timing" das notícias, perdido na média diária, carrega
+    sinal: o tom das últimas horas antes do fechamento, a mudança de tom ao longo
+    do dia, a pior/melhor hora e a concentração da atenção.
+    """
+    h = hourly.copy()
+    h.index = pd.to_datetime(h.index, utc=True).tz_convert(None)
+    cnt, tone = h["news_count"], h["news_tone_adj_sum"]
+    day = h.index.floor("D")
+    hour = pd.Series(h.index.hour, index=h.index)
+
+    def janela(mask):
+        g = pd.DataFrame({"c": cnt.where(mask, 0), "t": tone.where(mask, 0)}).groupby(day).sum()
+        return g["c"], g["t"]
+
+    c_dia, t_dia = janela(hour >= 0)
+    c_6h, t_6h = janela(hour >= 18)          # 18h-24h UTC
+    c_3h, t_3h = janela(hour >= 21)          # 21h-24h UTC
+    c_m1, t_m1 = janela(hour < 12)           # 1ª metade do dia
+    c_m2, t_m2 = janela(hour >= 12)          # 2ª metade do dia
+
+    def media(t, c):
+        return t / c.replace(0, np.nan)
+
+    out = pd.DataFrame(index=c_dia.index)
+    out["newsh_tone_last3h"] = media(t_3h, c_3h)
+    out["newsh_tone_last6h"] = media(t_6h, c_6h)
+    out["newsh_late_minus_day"] = out["newsh_tone_last6h"] - media(t_dia, c_dia)
+    out["newsh_intraday_trend"] = media(t_m2, c_m2) - media(t_m1, c_m1)
+    out["newsh_late_count_share"] = c_6h / c_dia.replace(0, np.nan)
+
+    # Pior e melhor hora do dia (só horas com pelo menos 2 notícias, para não
+    # transformar uma única matéria em "choque")
+    tom_hora = media(tone, cnt).where(cnt >= 2)
+    out["newsh_worst_hour_tone"] = tom_hora.groupby(day).min()
+    out["newsh_best_hour_tone"] = tom_hora.groupby(day).max()
+
+    # Atenção: espalhada pelo dia ou concentrada num pico?
+    out["newsh_hours_with_news"] = (cnt > 0).groupby(day).sum() / 24
+    out["newsh_burst_share"] = cnt.groupby(day).max() / c_dia.replace(0, np.nan)
+
+    # Horas desde a última notícia, medidas às 24h UTC
+    ultima = pd.Series(np.where(cnt > 0, np.arange(len(cnt)), np.nan), index=h.index).ffill()
+    fim_do_dia = pd.Series(np.arange(len(cnt)), index=h.index).groupby(day).max()
+    out["newsh_hours_since_last"] = (fim_do_dia - ultima.groupby(day).max() + 1).clip(upper=72)
+    out.index.name = "Date"
+    return out
+
+
 def build_targets(df, tau=TAU_DEFAULT):
     out = pd.DataFrame(index=df.index)
     r = np.log(df["BTC_Close"]).diff()
@@ -144,12 +207,17 @@ def build_targets(df, tau=TAU_DEFAULT):
     return out
 
 
-def build_dataset(df, n_clusters, tau=TAU_DEFAULT, start="2017-02-01"):
+def build_dataset(df, n_clusters, tau=TAU_DEFAULT, start="2017-02-01", hourly=None):
     """
     Junta features e alvos. Começa em fev/2017: o GDELT começa em jan/2017 e as
     features de notícia precisam de ~30 dias de aquecimento.
+    Com `hourly` (news_hourly.csv), inclui também as features horárias (grupo
+    "noticias_horarias").
     """
-    feats = pd.concat([btc_features(df), market_macro_features(df), news_features(df, n_clusters)], axis=1)
+    partes = [btc_features(df), market_macro_features(df), news_features(df, n_clusters)]
+    if hourly is not None:
+        partes.append(hourly_news_features(hourly).reindex(df.index))
+    feats = pd.concat(partes, axis=1)
     feats = feats.replace([np.inf, -np.inf], np.nan)
     data = pd.concat([feats, build_targets(df, tau)], axis=1).loc[start:]
 
@@ -165,5 +233,18 @@ def build_dataset(df, n_clusters, tau=TAU_DEFAULT, start="2017-02-01"):
         "mercado_vol": ["btc_parkinson_7d", "btc_downside_rv_7d", "btc_volume_z30",
                         "nasdaq_rv_30d", "global_equity_rv_30d", "is_weekend"],
         "noticias_atencao": ["news_log_count", "news_count_z30", "news_neg_share_7d", "news_tone_disp_7d"],
+        "noticias_diarias": NEWS_DAILY_CORE,
+        "noticias_horarias": [c for c in feats.columns if c.startswith("newsh_")],
     }
     return data, groups
+
+
+def load_modeling_data(data_dir, tau=TAU_DEFAULT):
+    """Lê as bases geradas por data_processing/ e monta o dataset de modelagem."""
+    from pathlib import Path
+    data_dir = Path(data_dir)
+    df = pd.read_csv(data_dir / "integrated_dataframe.csv", index_col="Date", parse_dates=True)
+    n_clusters = int(pd.read_csv(data_dir / "news_clusters.csv")["cluster"].max())
+    hourly = pd.read_csv(data_dir / "news_hourly.csv", index_col=0)
+    data, groups = build_dataset(df, n_clusters, tau=tau, hourly=hourly)
+    return df, data, groups

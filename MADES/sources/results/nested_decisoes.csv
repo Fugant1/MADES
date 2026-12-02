@@ -1,0 +1,16 @@
+ano_teste,tarefa,anos_validacao,conjunto,algoritmo,motivo
+2021,direcao,2020-2020,A,LGBM,nenhum conjunto com notícias superou A após a correção de Holm
+2021,volatilidade,2020-2020,A,HAR-X (Ridge),nenhum conjunto com notícias superou A após a correção de Holm
+2021,compra_venda,2020-2020,A,logit,sem ganho significativo das notícias
+2022,direcao,2020-2021,A,LGBM,nenhum conjunto com notícias superou A após a correção de Holm
+2022,volatilidade,2020-2021,A,HAR-X (Ridge),nenhum conjunto com notícias superou A após a correção de Holm
+2022,compra_venda,2020-2021,A,logit,sem ganho significativo das notícias
+2023,direcao,2020-2022,A,logit,nenhum conjunto com notícias superou A após a correção de Holm
+2023,volatilidade,2020-2022,A,HAR-X (Ridge),nenhum conjunto com notícias superou A após a correção de Holm
+2023,compra_venda,2020-2022,A,logit,sem ganho significativo das notícias
+2024,direcao,2020-2023,A,LGBM,nenhum conjunto com notícias superou A após a correção de Holm
+2024,volatilidade,2020-2023,A,HAR-X (Ridge),nenhum conjunto com notícias superou A após a correção de Holm
+2024,compra_venda,2020-2023,B,LGBM,"B superou A (Δ = +0.034, p Holm = 0.000); testado em 2024"
+2025,direcao,2020-2024,A,LGBM,nenhum conjunto com notícias superou A após a correção de Holm
+2025,volatilidade,2020-2024,A,HAR-X (Ridge),nenhum conjunto com notícias superou A após a correção de Holm
+2025,compra_venda,2020-2024,B,LGBM,"B superou A (Δ = +0.030, p Holm = 0.000); testado em 2025"

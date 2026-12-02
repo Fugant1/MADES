@@ -1,7 +1,31 @@
+"""
+Processamento dos dados estruturados (mercado + macro).
+
+Convenção (evita aplicar a defasagem duas vezes):
+    - A base publicada no HuggingFace é SEM defasagem de publicação
+      (CSVs unificados e limpos = data/final_dataframe.csv).
+    - A defasagem é aplicada num único lugar, to_point_in_time, que gera
+      data/struc_pit_dataframe.csv, a base lida pela integração.
+
+Os dois caminhos terminam no mesmo arquivo:
+    - Padrão: baixa a base do HuggingFace -> to_point_in_time
+    - Fontes originais (--local): CSVs de data_collection/data_collector.py
+      -> unify_data -> clean_data -> [push_to_huggingface] -> to_point_in_time
+
+Uso (a partir de MADES/sources):
+    python -m data_processing.struc_data_processing
+    python -m data_processing.struc_data_processing --local [--push]
+"""
+import argparse
+import sys
 import pandas as pd
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+
+# Permite rodar o arquivo direto (python data_processing/struc_data_processing.py)
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from data_collection.config import PUBLICATION_LAGS
 
 
@@ -17,8 +41,6 @@ class DataProcessing:
 
         # Define as constantes do HuggingFace
         self.struc_repo_id = "leodemore/btc-finance-historical-data"
-        self.nstruc_repo1 = "Fugant1/gdelt_mades1"
-        self.nstruc_repo2 =  "Fugant1/gdelt_mades2"
         self.hf_token = os.getenv("HF_TOKEN")
 
     def unify_data(self):
@@ -63,10 +85,8 @@ class DataProcessing:
                 print(f"Aviso: Arquivo '{file_name}' não encontrado na pasta 'data'. Pulando...")
 
         # Trata os dados nulos gerados pelos mercados fechados usando forward fill
+        # (a defasagem de publicação NÃO é aplicada aqui: ver to_point_in_time)
         df_final = df_final.ffill()
-
-        # Desloca cada série pela sua defasagem de publicação (evita vazamento)
-        df_final = self.apply_publication_lag(df_final)
 
         # Salva o dataset final
         output_file = self.data_dir / "unified_dataframe.csv"
@@ -111,8 +131,7 @@ class DataProcessing:
         if df_clean.index.duplicated().any():
             df_clean = df_clean[~df_clean.index.duplicated(keep='first')]
 
-        # Remove os nulos do início da série (feriado de 2016 e a janela
-        # aberta pela defasagem de publicação das séries mensais)
+        # Remove os nulos do início da série (feriado de 2016)
         before = len(df_clean)
         df_clean = df_clean.dropna()
         after = len(df_clean)
@@ -123,11 +142,12 @@ class DataProcessing:
         # Salva em CSV
         path = self.data_dir / "final_dataframe.csv"
         df_clean.to_csv(path)
+        return df_clean
 
     def push_to_huggingface(self):
         """
-        Converte o DataFrame limpo para um Dataset do Hugging Face e
-        faz o upload para o Hub.
+        Converte o DataFrame limpo (final_dataframe.csv, SEM defasagem de
+        publicação) para um Dataset do Hugging Face e faz o upload para o Hub.
         """
         from datasets import Dataset
         from huggingface_hub import login
@@ -161,21 +181,15 @@ class DataProcessing:
     def _hf_parquet_url(repo_id):
         return f"https://huggingface.co/datasets/{repo_id}/resolve/main/data/train-00000-of-00001.parquet"
 
-    def load_from_hf_struc(self, apply_lag=True, save=True):
+    def to_point_in_time(self, df, save=True):
         """
-        Baixa a base estruturada publicada no HuggingFace (para quem não tem as API keys).
-        A versão publicada até 17/09 foi gerada SEM a defasagem de publicação,
-        então por padrão aplicamos a defasagem aqui.
+        Único ponto do pipeline que aplica a defasagem de publicação. Recebe a
+        base sem defasagem (do HuggingFace ou de clean_data), garante calendário
+        diário contínuo e desloca cada série macro até a sua divulgação.
+        As primeiras linhas ficam com NaN nas séries defasadas (aquecimento).
         """
-        df = pd.read_parquet(self._hf_parquet_url(self.struc_repo_id))
-        df = df.drop(columns=["index", "Unnamed: 0"], errors="ignore")
-        df["Date"] = pd.to_datetime(df["Date"])
-        df = df.set_index("Date").sort_index()
-
-        # O dataset publicado começa em 04/01/2016 sem buracos; garantimos calendário contínuo
-        df = df.asfreq("D").ffill()
-        if apply_lag:
-            df = self.apply_publication_lag(df)
+        df = df.sort_index().asfreq("D").ffill()
+        df = self.apply_publication_lag(df)
 
         if save:
             output = self.data_dir / "struc_pit_dataframe.csv"
@@ -183,27 +197,47 @@ class DataProcessing:
             print(f"Base estruturada (point-in-time) salva em '{output}' | {df.shape}")
         return df
 
-    def load_from_hf_nstruc(self, save=True):
+    def load_from_hf_struc(self, apply_lag=True, save=True):
         """
-        Baixa as notícias do GDELT publicadas no HuggingFace (para quem não tem
-        acesso ao BigQuery). Cada repositório corresponde a uma das duas coletas
-        e é salvo com o nome que o NewsProcessing procura em sources/data/:
-            - gdelt_mades1 -> dados_bitcoin_gdelt_limpos.csv   (2020-01 a 2026-01)
-            - gdelt_mades2 -> dados_bitcoin_gdelt_limpos_2.csv (2017-01 a 2019-12)
-        Retorna as duas coletas juntas, em ordem cronológica.
+        Baixa a base estruturada publicada no HuggingFace (sem defasagem, ver a
+        convenção no topo do arquivo). Com apply_lag=True, passa por
+        to_point_in_time; com apply_lag=False, devolve a base como publicada
+        (sem salvar), útil para comparar antes/depois da defasagem.
         """
-        files = {
-            self.nstruc_repo1: "dados_bitcoin_gdelt_limpos.csv",
-            self.nstruc_repo2: "dados_bitcoin_gdelt_limpos_2.csv",
-        }
-        frames = []
-        for repo_id, name in files.items():
-            df = pd.read_parquet(self._hf_parquet_url(repo_id))
-            if save:
-                df.to_csv(self.data_dir / name, index=False)
-                print(f"Notícias de '{repo_id}' salvas em '{self.data_dir / name}' | {df.shape}")
-            frames.append(df)
+        df = pd.read_parquet(self._hf_parquet_url(self.struc_repo_id))
+        df = df.drop(columns=["index", "Unnamed: 0"], errors="ignore")
+        df["Date"] = pd.to_datetime(df["Date"])
+        df = df.set_index("Date").sort_index()
 
-        news = pd.concat(frames, ignore_index=True)
-        news = news.sort_values("EventTimestamp").reset_index(drop=True)
-        return news
+        if not apply_lag:
+            return df
+        return self.to_point_in_time(df, save=save)
+
+    def build_from_local(self, push=False):
+        """
+        Caminho das fontes originais: unifica os CSVs coletados, limpa,
+        opcionalmente publica no HuggingFace (sem defasagem) e gera a base
+        point-in-time.
+        """
+        self.unify_data()
+        df = self.clean_data()
+        if push:
+            self.push_to_huggingface()
+        return self.to_point_in_time(df)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Processamento dos dados estruturados")
+    parser.add_argument("--local", action="store_true",
+                        help="unifica e limpa os CSVs coletados (data_collection/data_collector.py) "
+                             "em vez de baixar do HuggingFace")
+    parser.add_argument("--push", action="store_true",
+                        help="com --local, envia a base limpa (sem defasagem) ao HuggingFace (exige HF_TOKEN)")
+    args = parser.parse_args()
+
+    processer = DataProcessing()
+
+    if args.local:
+        processer.build_from_local(push=args.push)
+    else:
+        processer.load_from_hf_struc(apply_lag=True)

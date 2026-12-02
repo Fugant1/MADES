@@ -1,0 +1,5 @@
+dimensao,regime,n_dias,%_dos_dias,retorno_medio_dia_%
+volatilidade,vol alta,816,44.71232876712329,0.20218766554995857
+volatilidade,vol baixa,1009,55.28767123287671,0.029221017367876162
+tendencia,tendência de alta,1111,60.87671232876713,0.12057265005434603
+tendencia,tendência de queda,714,39.12328767123287,0.08475199916327002
