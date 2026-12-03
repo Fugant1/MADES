@@ -1,7 +1,7 @@
 # Roteiro da apresentação final (apresentação 3)
 
-Arquivo: `MADES/presentations/apresentação3.pptx` (22 slides: 19 principais e 3 de reserva).
-Duração: cerca de 30 minutos (de 1,5 a 2 minutos por slide) mais as perguntas.
+Arquivo: `MADES/presentations/apresentação3.pptx` (20 slides: 17 principais e 3 de reserva).
+Duração: cerca de 28 minutos (de 1,5 a 2 minutos por slide), mais as perguntas.
 A fala de cada slide também está nas **notas do apresentador** do .pptx.
 
 Convenções deste roteiro:
@@ -12,9 +12,7 @@ Convenções deste roteiro:
 - Os números vêm de `results/*.csv`, gerados por `python -m modeling.nested_walk_forward`,
   `python -m modeling.news_ablation` e `python -m modeling.final_model`.
 
-> **Fonte dos títulos:** Bebas Neue (Google Fonts). Quem for apresentar precisa tê-la instalada.
-> Se não tiver, apresente a partir de um PDF exportado de uma máquina que tenha a fonte,
-> porque o PowerPoint troca a fonte e os títulos ficam mais largos.
+> **Fonte:** todo o texto usa Calibri, padrão do PowerPoint. Não é preciso instalar nenhuma fonte.
 
 ---
 
@@ -22,12 +20,12 @@ Convenções deste roteiro:
 
 | Bloco | Slides | Tempo | Mensagem |
 |---|---|---|---|
-| Contexto | 1–3 | 4 min | De onde viemos e qual pergunta respondemos |
-| Dados e método | 4–5, 7–9 | 9 min | Dados, pipeline sem vazamento, notícias por hora e desenho do teste |
-| O que já sabíamos | 6 | 2 min | Entrega 2: o preço se move antes da notícia |
-| Resultados | 10–15 | 11 min | Risco previsível, direção não, notícias sem ganho, falso positivo e dinheiro |
-| Conclusão | 16–19 | 4 min | Proposta × resultado, conclusões, limitações e perguntas |
-| Reserva | 20–22 | — | Só se perguntarem |
+| Contexto | 1–2 | 2,5 min | De onde viemos e qual pergunta respondemos |
+| Dados e método | 3–4, 6–8 | 9 min | Dados, pipeline sem vazamento, notícias por hora e desenho do teste |
+| O que já sabíamos | 5 | 2 min | Entrega 2: o preço se move antes da notícia |
+| Resultados | 9–14 | 11 min | Risco previsível, direção não, notícias sem ganho, falso positivo e backtest |
+| Conclusão | 15–17 | 3,5 min | Conclusões, relação com a proposta, limitações e perguntas |
+| Reserva | 18–20 | — | Só se perguntarem |
 
 ---
 
@@ -69,46 +67,45 @@ Convenções deste roteiro:
 
 ## Slide a slide
 
-### 1. Capa — "MADES: o que dá para prever no Bitcoin, e o que as notícias realmente acrescentam" (30 s)
+### 1. Capa: "Previsibilidade do Bitcoin e o papel das notícias" (30 s)
 
-**Fala:** apresentar a equipe e dizer que esta é a entrega final. Dar a resposta logo no começo: o risco é previsível, a direção quase não, e as notícias chegam depois do preço.
+**Fala:** apresentar a equipe e dizer que esta é a entrega final do MADES. Antecipar as duas perguntas (o que é previsível no Bitcoin e se as notícias acrescentam poder preditivo) e a resposta: o risco é previsível, a direção quase não, e as notícias refletem movimentos de preço que já aconteceram.
 
-**Elementos:** MADES = *Market Analysis Driven by Event Studies*, o nome vindo da entrega 1. "5 anos fora da amostra" = teste de 2021 a 2025 (slide 9).
-
----
-
-### 2. "Três entregas: a pergunta ficou mais precisa a cada etapa" (1,5 min)
-
-**Fala:** contar a linha do tempo.
-- Entrega 1 (17/09): a proposta ampla.
-- Entrega 2 (29/10): base unificada e sem vazamento. A exploração mostrou que as notícias diárias reagem ao preço, e surgiu a pergunta "e por hora?".
-- Novembro: notícias por hora, comparação com e sem notícias e robustez.
-- Hoje: a resposta.
-
-**Elementos:** as datas vêm das apresentações 1 e 2 (`MADES/presentations/apresentação1.pptx` e `apresentação2.pptx`). "4 tipos de mercado" = regimes do slide 9.
+**Elementos:**
+- MADES = *Market Analysis Driven by Event Studies*, nome que vem da entrega 1.
+- Subtítulo: "Volatilidade, direção e notícias: avaliação fora da amostra (2021–2025)". São os 5 anos de teste do walk-forward aninhado (slide 8).
 
 ---
 
-### 3. "A notícia chega antes do preço ou depois dele?" (1,5 min)
+### 2. "A notícia antecipa o preço ou reage a ele?" (2 min)
 
-**Fala:** existem produtos baseados em análise de sentimento, mas, se a notícia vem depois do preço, ela só descreve o passado. Apresentar os 4 erros comuns e a proteção que adotamos contra cada um. Fechar com a pergunta central: depois do que o mercado já mostra, as notícias acrescentam poder de previsão?
+**Fala:**
+- Análises de sentimento são usadas como sinal de mercado, mas raramente se testa a ordem dos fatos. Se a notícia sai depois do preço, ela descreve o mercado e não o antecipa.
+- Linha do tempo (caixa à esquerda):
+  - entrega 1 (17/09): proposta e coleta;
+  - entrega 2 (29/10): base unificada e EDA, que indicou que as notícias diárias reagem ao preço;
+  - hoje: modelagem e robustez.
+- À direita, as 4 armadilhas comuns em estudos do tipo "sentimento prevê preço" e a proteção que adotamos contra cada uma.
+- Fechar com a pergunta central: dado o que o mercado já mostra, as notícias acrescentam poder preditivo?
 
-**Elementos (as 4 proteções):**
-1. Defasagem de publicação → `config.py`, `PUBLICATION_LAGS` (detalhe no slide 5).
-2. Escolha só com os anos anteriores → walk-forward aninhado (slide 9).
-3. Holm → `models.py`, `holm` (L315).
-4. 5 anos e 4 tipos de mercado → `nested_walk_forward.py` (slides 9 e 11).
+**Elementos (as 4 armadilhas e proteções):**
+1. Usar um dado antes de ele ser público → defasagem de publicação: `config.py`, `PUBLICATION_LAGS` (detalhe no slide 4).
+2. Selecionar o modelo no período de teste → seleção só com os anos anteriores, no walk-forward aninhado (slide 8).
+3. Muitas comparações sem correção → Holm: `models.py`, `holm` (L315).
+4. Concluir a partir de um único período → 5 anos e 4 regimes: `nested_walk_forward.py` (slides 8 e 10).
+
+As datas da linha do tempo vêm das apresentações 1 e 2 (`MADES/presentations/apresentação1.pptx` e `apresentação2.pptx`).
 
 ---
 
-### 4. "Duas fontes heterogêneas: 11 países e 79 mil notícias" (1,5 min)
+### 3. "Dados heterogêneos: 11 países e 79 mil notícias" (1,5 min)
 
-**Fala:** são duas trilhas de dados. A estruturada tem mercado e macro de 11 países. A não estruturada tem notícias do GDELT. O desafio é alinhar três frequências (mensal, diária e horária) sem vazamento.
+**Fala:** há duas trilhas de dados. A estruturada reúne mercado e macroeconomia de 11 países. A não estruturada tem as notícias do GDELT, com tom, temas e horário. O principal desafio de integração é alinhar três frequências (mensal, diária e horária) ao calendário diário do BTC sem usar informação que ainda não era pública.
 
 **Elementos:**
 - **43 séries**: BTC (abertura, máxima, mínima, fechamento e volume), 9 índices de ações, 7 câmbios, 11 taxas de juros e 11 CPIs. A lista está em `data_collection/config.py`, e os nomes usados na modelagem em `modeling/features.py` L12–17 (`INDICES`, `FX`, `RATES`, `CPIS`).
 - **11 países**: G8 e BRICS, sem a Rússia.
-- **3.650 dias**: de 2016 a 2025, calendário diário do BTC (todos os dias, inclusive fins de semana).
+- **3.650 dias**: de 2016 a 2025, no calendário diário do BTC (todos os dias, inclusive fins de semana).
 - **79.186 notícias** únicas de **5 veículos** (Bloomberg, Reuters, CoinDesk, Cointelegraph e The Block), coletadas via GDELT/BigQuery → `data_collection/nlp_collector.py` (L51, lista de fontes).
 - **11 temas**: clusters de temas do GDELT → `data_processing/nlp_processing.py`; arquivo `data/news_clusters.csv`.
 - **Tom**: nota de sentimento que o próprio GDELT calcula para cada notícia.
@@ -123,9 +120,9 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 5. "Seis etapas, cada uma feita para evitar um resultado falso" (1,5 min)
+### 4. "Pipeline em seis etapas, da coleta à robustez" (1,5 min)
 
-**Fala:** cada etapa tem um script. O exemplo da etapa 2 é o CPI, que entrava na base 45 dias antes de existir. As etapas 1 a 4 foram mostradas na entrega 2; as etapas 5 e 6 são novas.
+**Fala:** cada etapa tem um script próprio. O exemplo da etapa 2 é o CPI: o FRED data o CPI de janeiro em 1º de janeiro, mas ele só é divulgado por volta de 15 de fevereiro. Sem a correção, o modelo veria a inflação 45 dias antes de ela existir. As etapas 1 a 4 foram mostradas na entrega 2; as etapas 5 e 6 (marcadas como NOVO) são o trabalho desta entrega.
 
 **Elementos:**
 - Etapa 1, coleta: `data_collection/` (dados publicados no HuggingFace).
@@ -134,13 +131,13 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 - Etapa 4, exploração: `notebooks/integrated_eda.ipynb`.
 - Etapa 5, com × sem notícias: `modeling/news_ablation.py`.
 - Etapa 6, robustez: `modeling/nested_walk_forward.py`.
-- O registro de todas as decisões está em `pipeline3.md`, na raiz do repositório.
+- "Reprodutível": um script por etapa, dados versionados no HuggingFace e sementes fixas. O registro de todas as decisões está em `pipeline3.md`, na raiz do repositório.
 
 ---
 
-### 6. "Primeira pista: o preço se move antes da notícia" (2 min)
+### 5. "Evidência inicial: o preço antecede a notícia" (2 min)
 
-**Fala:** é o resultado da entrega 2 que motivou o resto do trabalho. Nos choques positivos de tom, o BTC já tinha subido 4,3% nos 5 dias anteriores, e nada acontece depois. O Granger aponta o mesmo.
+**Fala:** é o resultado da entrega 2 que orientou esta etapa. Nos choques positivos de tom, o BTC já tinha subido 4,3% nos 5 dias anteriores, e nada acontece depois. Comparando com 1.000 datas sorteadas ao acaso, só 0,4% tiveram alta igual ou maior. O Granger aponta na mesma direção: o retorno antecede o tom, e o inverso não é significativo.
 
 **Gráfico:** retorno anormal acumulado (CAR) do BTC de 5 dias antes a 10 dias depois do choque (dia 0).
 - Linha teal: choques positivos (n = 31). Linha laranja: choques negativos (n = 58).
@@ -156,9 +153,9 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 7. "Notícias por hora: quando a notícia saiu, não só o tom" (2 min)
+### 6. "Notícias por hora: o momento da publicação" (2 min)
 
-**Fala:** respondemos a pergunta da entrega 2. Uma notícia ruim às 22h pode pesar no dia seguinte de um jeito que a média do dia esconde. Não fizemos um modelo horário porque isso mudaria o alvo e a comparação deixaria de ser justa. Em vez disso, transformamos a informação horária em 10 variáveis diárias.
+**Fala:** respondemos a dúvida da entrega 2: a média diária poderia esconder o momento em que a notícia é publicada. Uma notícia negativa às 22h pode afetar o dia seguinte de um jeito que a média do dia não captura. Não mudamos o alvo para a próxima hora, porque a comparação deixaria de ser justa. Em vez disso, transformamos a informação horária em 10 variáveis diárias. O modelo continua prevendo o dia seguinte.
 
 **Diagrama:** como o dia t (UTC) é dividido: 1ª metade (0–12h), 2ª metade (12–24h), últimas 6h (18–24h) e últimas 3h (21–24h). O alvo é o retorno de t+1, então só entram notícias até as 24h de t.
 
@@ -177,27 +174,27 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 8. "O teste: mesmos modelos e mesmo alvo, com e sem notícias" (2 min)
+### 7. "Desenho do experimento: com e sem notícias" (2 min)
 
-**Fala:** é uma comparação controlada, em que só muda o conjunto de variáveis. B e C têm o mesmo tamanho, então comparar dia contra hora é justo. A regra foi fixada antes de rodar.
+**Fala:** é uma comparação controlada, em que só muda o conjunto de variáveis. B e C têm o mesmo tamanho, então a comparação entre dia e hora é justa. São três tarefas, e a regra de decisão foi fixada antes dos testes: as notícias só entram se superarem A com p < 0,05 após Holm, sempre comparando os modelos nos mesmos dias.
 
 **Elementos:**
 - **A, sem notícias, 77 variáveis**: `btc` (retornos, volatilidade, volume, RSI, Bollinger) + `mercado_macro` (bolsas, câmbio, variação de juros e CPI dos 11 países) → `features.py`, `btc_features` (L40), `market_macro_features` (L73). Os níveis de juros ficam de fora; só entram as variações.
 - **B = A + 10 notícias diárias (87)**: `NEWS_DAILY_CORE` (`features.py` L133), com volume (`news_log_count`, `news_count_z30`), tom de 1, 3 e 7 dias, `news_tone_z90`, momento do tom, % negativas e positivas em 7 dias e dispersão do tom.
-- **C = A + 10 notícias por hora (87)**: as do slide 7.
+- **C = A + 10 notícias por hora (87)**: as do slide 6.
 - Também testamos **B+C** (as duas juntas). Aparece nos CSVs, mas não no slide.
 - **Na volatilidade**, A = HAR + 6 de mercado (`mercado_vol`); B e C ficam com 16 variáveis cada → `news_ablation.py`, `feature_sets` (L54).
 - **Três tarefas** → `features.py`, `build_targets` (L193):
   - volatilidade dos próximos 7 dias (`target_logvol_7d`), com HAR-X;
   - direção do dia seguinte (`target_up`), com logística e LightGBM;
-  - compra/manter/venda (`target_class`), com τ = 0,30%.
+  - compra/manter/venda (`target_class`), com τ = 0,30%, o custo de ida e volta de uma operação.
 - **Regra**: as notícias só entram se vencerem A com p < 0,05 após Holm → `news_ablation.py`, `decide` (L193), `ALPHA` (L50).
 
 ---
 
-### 9. "Testamos em 5 anos, escolhendo o modelo só com o passado" (2 min)
+### 8. "Avaliação: 5 anos fora da amostra e 4 regimes" (2 min)
 
-**Fala:** um único ano de teste pode ser atípico. 2021 teve volatilidade de 75% ao ano e 2025, de 38%. Por isso, cada ano de 2021 a 2025 é testado com o modelo escolhido só com os anos anteriores. Além disso, separamos os dias por tipo de mercado.
+**Fala:** um único ano de teste pode ser atípico. Em 2021 a volatilidade foi de 75% ao ano e, em 2025, de 38%. Por isso, cada ano de 2021 a 2025 é testado com o modelo treinado e escolhido só com os anos anteriores, e avaliado uma única vez: é o walk-forward aninhado. Há um embargo de 7 dias entre treino e teste. Além disso, os dias de teste são separados em 4 regimes de mercado, definidos só com informação disponível no próprio dia.
 
 **Gráfico (esquema):** cada linha é um ano de teste. Os quadrados claros são os anos usados para escolher o modelo; o escuro é o ano de teste, avaliado uma única vez. O "vol." dentro do quadrado é a volatilidade média anualizada do BTC naquele ano → `presentation_figures.py`, `fig_walk_forward` (L169).
 
@@ -207,9 +204,9 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 10. "A volatilidade é previsível: o HAR-X vence em 4 de 5 anos" (2 min)
+### 9. "Resultado 1: a volatilidade é previsível" (2 min)
 
-**Fala:** o HAR-X ganha da média do último ano em 4 de 5 anos (só perde em 2023) e o GARCH perde na maioria dos anos. Explicar os dois R²: 0,31 contra a média histórica, mas parte disso só acompanha o nível do ano; o ganho real é 0,10 contra a média do último ano, significativo pelo Diebold-Mariano.
+**Fala:** o alvo é a volatilidade realizada dos próximos 7 dias. O HAR-X supera a média do último ano em 4 de 5 anos (só perde em 2023), e o GARCH fica abaixo dela na maioria dos anos. Explicar os dois R²: 0,31 contra a média histórica, mas esse valor é inflado pela diferença de nível entre os anos; o ganho real é 0,10 contra a média do último ano, significativo pelo Diebold-Mariano.
 
 **Gráfico:** R² contra a média do último ano, por ano de teste. Teal = HAR-X, cinza = GARCH; a linha do zero é empatar com a média. Valores do HAR-X: +0,45 (2021), +0,11 (2022), −0,15 (2023), +0,16 (2024), +0,02 (2025), +0,10 (2021–2025) → `results/nested_por_ano.csv`; `presentation_figures.py`, `fig_vol_por_ano` (L206).
 
@@ -231,9 +228,9 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 11. "Na turbulência, o modelo erra quase metade a menos" (1,5 min)
+### 10. "O ganho se concentra nos períodos turbulentos" (1,5 min)
 
-**Fala:** separando os dias por tipo de mercado, o modelo ajuda justamente quando o risco importa: na volatilidade alta, o erro cai 47%. Na volatilidade baixa, a média do último ano é tão boa quanto o modelo.
+**Fala:** separando os dias de teste por regime e medindo o erro com a QLIKE, o modelo ajuda justamente quando o risco importa: na volatilidade alta, o erro cai 47%. Na volatilidade baixa, a média do último ano é tão boa quanto o modelo, ou melhor. O mesmo padrão aparece na tendência de alta contra a de queda.
 
 **Gráfico:** QLIKE do HAR-X (teal) e da média do último ano (cinza) em cada regime → `results/regime_vol.csv`; `presentation_figures.py`, `fig_regime_qlike` (L242).
 
@@ -244,9 +241,9 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 12. "Direção é quase cara ou coroa; o risco é 3x mais previsível" (2 min)
+### 11. "Resultado 2: a direção é quase imprevisível" (2 min)
 
-**Fala:** a AUC da direção é 0,53. É acima de 0,5 nos 5 anos, mas pequena. Para comparar na mesma régua, transformamos a volatilidade em sim ou não ("a semana será mais agitada que a mediana do ano?"): o ganho sobre o acaso é +0,11 para o risco e +0,03 para a direção. A direção já está no preço, mas o risco tem memória.
+**Fala:** a AUC da direção é 0,53. Ela fica acima de 0,5 nos 5 anos, mas a vantagem é pequena. Para comparar com o risco na mesma métrica, transformamos a volatilidade em uma pergunta de sim ou não: a semana terá volatilidade acima da mediana do ano? Dentro de cada ano, o ganho sobre o acaso é de +0,11 no risco e +0,03 na direção, cerca de 3 vezes menor. Isso é coerente com mercados eficientes: a direção já está no preço, mas a volatilidade é persistente.
 
 **Gráfico:** barras = ganho médio sobre o acaso (AUC − 0,5) nos 5 anos; círculos = cada ano → `presentation_figures.py`, `fig_vol_vs_direcao` (L279).
 
@@ -257,9 +254,9 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 13. "Notícias, diárias ou por hora, não melhoram nenhum modelo" (2 min)
+### 12. "Resultado 3: as notícias não melhoram os modelos" (2 min)
 
-**Fala:** é a resposta à pergunta central. Cada célula compara o modelo com notícias contra o mesmo modelo sem notícias, nos mesmos dias. Nenhuma célula é "melhor"; três são "pior", e duas delas com as notícias por hora. Por tipo de mercado também não há ganho (reserva, slide 21).
+**Fala:** é a resposta à pergunta central. Cada célula compara o modelo com notícias ao mesmo modelo sem notícias, nos mesmos dias de teste de 2021 a 2025, com correção de Holm. Nenhuma célula é "melhor"; três são "pior", duas delas com as notícias por hora. Ou seja, olhar o momento da publicação não revelou um sinal escondido. Por regime de mercado também não há ganho (reserva, slide 19).
 
 **Gráfico (matriz):**
 - Linhas: tarefa e métrica. Colunas: B (diárias) e C (horárias).
@@ -268,15 +265,21 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 - Direção LightGBM: C pior (Δ = −0,019; p Holm = 0,012).
 - Fontes: `results/nested_vol_testes.csv`, `nested_dir_delta.csv`, `nested_3classes_delta.csv`; `nested_walk_forward.py`, `vol_tests` (L112), `dir_deltas` (L132), `cv_deltas` (L154); `presentation_figures.py`, `fig_noticias` (L317).
 
-**Números:** **0** ganhos; **3** pioras; **0 de 4** tipos de mercado com ganho (`regime_*.csv`).
+**Números:** **0** ganhos; **3** pioras; **0 de 4** regimes de mercado com ganho (`regime_*.csv`).
 
 ---
 
-### 14. "O ganho das notícias no compra/venda era um falso positivo" (2 min)
+### 13. "Um falso positivo detectado pelo protocolo" (2 min)
 
-**Fala:** é o melhor exemplo de por que o protocolo importa. Na validação, as notícias pareciam melhorar o compra/venda (+0,030, significativo com Holm, melhor nos 5 anos). Havia um sinal de alerta: com a logística, o efeito ia no sentido oposto. Tratamos como hipótese e testamos em 2025: o ganho sumiu. No walk-forward aninhado, a regra chegou a adotar as notícias em 2024 e 2025, e mesmo assim não superou o modelo sem notícias.
+**Fala:** é o melhor exemplo de por que o protocolo importa.
+- Na validação (2020–2024), as notícias pareciam melhorar o compra/venda: +0,030 de acurácia balanceada, significativo com Holm e melhor em todos os anos.
+- Havia um sinal de alerta: com a logística, o efeito ia no sentido oposto.
+- Por isso tratamos o resultado como hipótese e o testamos uma única vez em 2025: o ganho desapareceu.
+- No walk-forward aninhado, a regra chegou a adotar as notícias em 2024 e 2025, e mesmo assim o processo não superou o modelo sem notícias.
 
-**Gráfico:** cada ponto é o ganho das notícias diárias na acurácia balanceada (LightGBM B − A); o traço é o IC de 95%; a linha tracejada é o zero.
+Fechar com a lição do slide: sem a avaliação fora da amostra, teríamos concluído que as notícias melhoram o compra/venda.
+
+**Gráfico:** cada ponto é o ganho das notícias diárias na acurácia balanceada (LightGBM B − A); o traço é o IC de 95%; a linha tracejada é o zero. Só o primeiro intervalo não cruza o zero.
 1. Validação 2020–2024: **+0,030** (p Holm < 0,001) → `results/ablation_3classes_delta.csv`.
 2. Teste único em 2025: **−0,009** (p = 0,37) → `final_compra_venda_confirmatorio.csv`; `final_model.py`, `test_buy_sell` (L79).
 3. Walk-forward aninhado 2021–2025: **−0,005** (p = 0,61) → `nested_3classes_delta.csv`.
@@ -286,63 +289,64 @@ Por isso o tom é ajustado pela fonte e o volume é usado em z-score. Se pergunt
 
 ---
 
-### 15. "Em 2025, as estratégias ganharam por ficar fora do mercado" (2 min)
+### 14. "Backtest de 2025: o ganho veio da menor exposição" (2 min)
 
-**Fala:** para traduzir em dinheiro, simulamos 2025 com custo de 0,15% por operação, sempre comprado ou fora. As ativas ganharam do buy & hold, mas porque ficaram fora num ano de queda (o gráfico da direita mostra os dias comprado). De 2020 a 2025, nenhuma superou o buy & hold.
+**Fala:** para traduzir em resultado financeiro, simulamos 2025 com custo de 0,15% por operação, sempre comprado ou fora do mercado (sem venda a descoberto). O buy & hold perdeu 7,7%; o compra/venda sem notícias ganhou 7,3%, e o com notícias, 3,3%. O gráfico da direita explica o motivo: as estratégias ativas ficaram compradas em apenas 30% a 54% dos dias. Elas perderam menos por estarem fora do mercado em um ano de queda, não por acertarem a direção. Um ano isolado não basta como evidência: de 2020 a 2025, nenhuma superou o buy & hold.
 
 **Gráficos (nativos do PowerPoint, editáveis):**
 - Esquerda: retorno em 2025 após custos: compra/venda A **+7,3%**, compra/venda B **+3,3%**, direção (LightGBM A) **−2,6%**, alvo de volatilidade (HAR-X) **−5,6%**, buy & hold **−7,7%**.
 - Direita: % dos dias comprado: 30 / 37 / 54 / 99 / 100.
 - Fontes: `results/final_backtest.csv`; `final_model.py`, `run_backtest` (L99); `models.py`, `backtest` (L338, custo de 0,0015 por lado) e `performance` (L352).
 - **Alvo de volatilidade**: fica comprado e ajusta o tamanho da posição para a carteira ter 50% de volatilidade anual, usando a previsão do HAR-X → `final_model.py`, `VOL_TARGET` (L43).
-- **Sharpe 0,99 contra no máximo 0,91**: buy & hold contra a melhor estratégia de 2020 a 2025 → `notebooks/modeling_baseline.ipynb`.
+- **Sharpe de 0,99 contra no máximo 0,91**: buy & hold contra a melhor estratégia de 2020 a 2025 → `notebooks/modeling_baseline.ipynb`.
 
 ---
 
-### 16. "Da proposta ao resultado: a pergunta mudou por causa dos dados" (1,5 min)
+### 15. "Conclusões e relação com a proposta" (2 min)
 
-**Fala:** percorrer a proposta da entrega 1 item por item (tabela). A pergunta mudou por causa dos dados, e isso faz parte do resultado.
+**Fala:**
+- Três conclusões (cartões à esquerda):
+  1. As notícias do GDELT reagem ao preço, em vez de antecipá-lo. Isso aparece no Granger, no estudo de eventos e na comparação fora da amostra (5 anos, 4 regimes, notícias diárias e por hora).
+  2. A volatilidade é previsível com dados públicos e um modelo simples, sobretudo nos períodos turbulentos.
+  3. A direção é quase imprevisível: a vantagem existe, mas é pequena demais para cobrir os custos.
+- Depois, percorrer a tabela da direita, item a item da proposta da entrega 1. A pergunta mudou por causa dos dados, e isso faz parte do resultado.
 
 **Elementos:**
-- Feito: volatilidade, classificador e estudo de eventos.
-- Transformado: o sentimento virou a pergunta central; os regimes (ANOVA) viraram a avaliação por tipo de mercado.
-- Descartado: rendimento com dados on-chain, porque quebraria a comparação entre os 11 países.
-- Não feito: RBM/BAM (redes para padrões extremos), que fica como próximo passo.
+- Todos os números já apareceram antes: Granger e estudo de eventos (slide 5), comparação com e sem notícias (12), 4 de 5 anos (9), −47% (10), AUC de 0,53 (11).
+- Tabela proposta × resultado:
+  - Feito: volatilidade, classificador de compra e venda (0,38 contra 0,33) e estudo de eventos.
+  - Transformado: o sentimento virou a pergunta central; os regimes econômicos (ANOVA) viraram a avaliação por regime de mercado.
+  - Descartado: rendimento com dados on-chain, porque quebraria a comparação entre os 11 países.
+  - Não feito: RBM/BAM (redes para padrões extremos), que fica como próximo passo.
 - A proposta original está em `MADES/presentations/apresentação1.pptx`.
+- A frase no rodapé ("o que é previsível: o risco, não a direção; o que as notícias carregam: o passado, não o futuro") pode ser lida como fechamento.
 
 ---
 
-### 17. "Risco previsível, direção não, e notícias contam o passado" (1,5 min)
+### 16. "Limitações e próximos passos" (1,5 min)
 
-**Fala:** as três conclusões e para quem cada uma importa. Contribuição de método: o protocolo derrubou um falso positivo que tinha passado nos outros filtros.
-
-**Elementos:** todos os números já apareceram antes: Granger e estudo de eventos (slide 6), comparação com e sem notícias (13), 4 de 5 anos (10), −47% (11), AUC de 0,53 (12).
-
----
-
-### 18. "Limitações e próximos passos: o ganho é real, mas modesto" (1,5 min)
-
-**Fala:** ler as limitações com transparência e propor os próximos passos (outro projeto).
+**Fala:** apresentar as limitações com transparência e propor os próximos passos (um projeto futuro).
 
 **Elementos:**
-- R² de 0,10, negativo em 2023 (slide 10). AUC de 0,53 (slide 12).
-- Lacunas do GDELT: CoinDesk em 2021–22 e Bloomberg em 2019–21. A Reuters também encolhe a partir de 2022 (veja a contagem no slide 4 e `integrated_eda.ipynb`, §3 e §10).
+- R² de 0,10, negativo em 2023 (slide 9). AUC de 0,53 (slide 11).
+- Lacunas do GDELT: CoinDesk em 2021–22 e Bloomberg em 2019–21. A Reuters também encolhe a partir de 2022 (veja a contagem no slide 3 e `integrated_eda.ipynb`, §3 e §10). Também não há redes sociais.
 - O teste de 2021 escolhe o modelo com um único ano (2020) → `nested_decisoes.csv`.
-- Hiperparâmetros fixos → `models.py`, `_logit`, `_lgbm_clf` e `RIDGE_ALPHA`.
+- Hiperparâmetros fixos, para não usar o teste na seleção → `models.py`, `_logit`, `_lgbm_clf` e `RIDGE_ALPHA`.
+- Backtest com custo fixo, sem impostos.
 - Próximos passos:
-  - modelo horário com o preço do BTC por hora;
-  - eventos agendados (FOMC, CPI, ETFs), cujo horário é conhecido antes;
-  - prever períodos de estresse.
+  1. modelo horário com o preço do BTC por hora;
+  2. eventos agendados (FOMC, CPI, ETFs), cujo horário é conhecido de antemão e que não sofrem de causalidade reversa;
+  3. prever períodos de estresse, onde a volatilidade se mostrou mais previsível.
 
 ---
 
-### 19. Obrigado / Perguntas (—)
+### 17. Obrigado / Perguntas (—)
 
-Abrir para perguntas. Os slides 20 a 22 são de reserva.
+Abrir para perguntas. A frase do slide resume a apresentação: o risco é previsível, a direção quase não, e as notícias refletem o que já aconteceu. Os slides 18 a 20 são de reserva.
 
 ---
 
-### 20. Reserva: tabela completa da volatilidade
+### 18. Reserva: HAR-X contra todas as referências
 
 `results/nested_vol_resumo.csv` e `nested_vol_testes.csv`. Colunas:
 - R² vs. média histórica (do treino);
@@ -353,14 +357,14 @@ Abrir para perguntas. Os slides 20 a 22 são de reserva.
 
 Valores de HAR-X C arredondados a partir do CSV: R² recente 0,08 e AUC 0,59. O `apresent_final.md` cita 0,09 e 0,60; a diferença vem só do arredondamento.
 
-### 21. Reserva: notícias por tipo de mercado
+### 19. Reserva: notícias por regime de mercado
 
 `results/regime_vol_testes.csv`, `regime_dir_delta.csv`, `regime_3classes_delta.csv`; `nested_walk_forward.py`, `regime_analysis` (L201).
 - Holm sobre 4 regimes × 3 conjuntos (B, C, B+C) = 12 comparações por tarefa e algoritmo.
 - Nenhum ganho. As pioras aparecem na volatilidade baixa e na tendência de alta, e há uma piora na direção (C, volatilidade alta).
 - A vantagem da direção sobre o acaso é maior na volatilidade alta (+0,047) e na tendência de alta (+0,038) do que nos outros dois regimes (+0,017).
 
-### 22. Reserva: o que a regra escolheu em cada ano
+### 20. Reserva: escolhas da regra em cada ano de teste
 
 `results/nested_decisoes.csv`; `nested_walk_forward.py`, `nested_selection` (L63); `news_ablation.py`, `decide` (L193).
 - Volatilidade e direção: sempre A. Em 2023, a logística teve AUC de validação maior e foi escolhida.
@@ -406,25 +410,23 @@ No Windows, se o print final der erro de encoding, rode antes `$env:PYTHONIOENCO
 
 ## Revisão final
 
-**Linha do tempo:** fica explícita no slide 2 e é retomada nos slides 6 ("o que já sabíamos"), 7 ("pergunta da entrega 2") e 16 (proposta × resultado). As etapas novas desta entrega aparecem marcadas como NOVO no slide 5.
+**Linha do tempo:** fica explícita no slide 2 e é retomada nos slides 5 ("resultado da entrega 2"), 6 ("questão levantada na entrega 2") e 15 (proposta × resultado). As etapas novas desta entrega aparecem marcadas como NOVO no slide 4.
 
 **Descobertas, na ordem em que aparecem:**
-1. O preço se move antes da notícia (entrega 2, slide 6).
-2. O momento da notícia (por hora) não revela um sinal escondido (slides 7 e 13).
-3. A volatilidade é previsível, sobretudo na turbulência (slides 10 e 11).
-4. A direção quase não é previsível (slide 12).
-5. O único "ganho" das notícias era um falso positivo (slide 14).
-6. No dinheiro, o ganho veio de ficar fora do mercado (slide 15).
+1. O preço se move antes da notícia (entrega 2, slide 5).
+2. O momento da notícia (por hora) não revela um sinal escondido (slides 6 e 12).
+3. A volatilidade é previsível, sobretudo na turbulência (slides 9 e 10).
+4. A direção quase não é previsível (slide 11).
+5. O único "ganho" das notícias era um falso positivo (slide 13).
+6. No backtest, o ganho veio de ficar fora do mercado (slide 14).
 
-**Conclusões:** o slide 17 traz as três conclusões e para quem importam; o slide 18 traz as limitações e os próximos passos.
+**Conclusões:** o slide 15 traz as três conclusões e a comparação com a proposta; o slide 16 traz as limitações e os próximos passos.
 
 **O que conferimos:**
 - Todos os números foram checados contra `results/*.csv`.
-- "Placebo" e "ablação" não aparecem nos slides; só aparecem em nomes de arquivos e funções citados nas fontes e neste roteiro.
+- "Placebo" e "ablação" não aparecem nos slides nem nas notas; só aparecem em nomes de arquivos e funções citados nas fontes e neste roteiro.
 - Os termos técnicos (AUC, QLIKE, walk-forward, regimes) são definidos no próprio slide em que aparecem.
 
 **Pontos de atenção:**
-- A data na capa está como "DEZEMBRO DE 2026". Troque pelo dia exato, se quiserem.
-- Bebas Neue precisa estar instalada na máquina da apresentação (ou apresentem em PDF).
-- O slide 4 diz "5 veículos", mas The Block contribui com 1 notícia só (veja o slide 4 acima). Se preferirem, troquem por "4 veículos principais".
-- A reserva R1 tem uma diferença de arredondamento em relação ao `apresent_final.md` (veja o slide 20 acima).
+- O slide 3 diz "5 veículos", mas The Block contribui com 1 notícia só (veja o slide 3 acima). Se preferirem, troquem por "4 veículos principais".
+- A reserva do slide 18 tem uma diferença de arredondamento em relação ao `apresent_final.md` (veja o slide 18 acima).
