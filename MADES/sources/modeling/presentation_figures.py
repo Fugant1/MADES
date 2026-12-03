@@ -17,7 +17,10 @@ refeito aqui com o mesmo procedimento do integrated_eda.ipynb (seção 6).
 
 Uso (a partir de MADES/sources, depois dos três scripts de modelagem):
     python -m modeling.presentation_figures
+    python -m modeling.presentation_figures --tema teal   # versão da apresentação 3 (fig_apres3_*.png):
+                                                          # paleta teal da apresentação 1, fundo transparente
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -40,7 +43,25 @@ ORANGE = COLORS["B"]
 GRAY = "#9e9e9e"            # referências (GARCH, média do último ano)
 LIGHT = "#cfe2f9"           # anos usados para escolher o modelo
 WORSE, BORDER, SAME = "#f9c9b0", "#fde3d4", "#eeeeee"
+SPAN = "#f3f3f3"            # faixa de fundo ("5 dias antes" no estudo de eventos)
+PREFIX = "fig_apres_"
+TRANSPARENT = False
 DPI = 200
+
+
+def set_tema(nome):
+    """Troca a paleta. 'teal' = identidade visual da apresentação 1 (usada na apresentação 3)."""
+    global BLUE, ORANGE, GRAY, LIGHT, WORSE, BORDER, SAME, SPAN, TEXT, TEXT2, GRID, PREFIX, TRANSPARENT
+    if nome != "teal":
+        return
+    BLUE, ORANGE, GRAY = "#1d8c97", "#d2603a", "#a3a9ad"
+    LIGHT, SPAN = "#bfe1e4", "#d9eaec"
+    WORSE, BORDER, SAME = "#f0bba6", "#f7dccf", "#f6f7f7"
+    TEXT, TEXT2, GRID = "#1e2c35", "#55636c", "#c4cacd"
+    PREFIX, TRANSPARENT = "fig_apres3_", True
+    plt.rcParams["font.family"] = ["Calibri", "DejaVu Sans"]
+    plt.rcParams.update({"font.size": 15, "axes.titlesize": 15, "axes.labelsize": 14,
+                         "xtick.labelsize": 14, "ytick.labelsize": 14, "legend.fontsize": 14})
 
 plt.rcParams.update({"font.size": 13, "axes.titlesize": 14, "axes.labelsize": 12,
                      "xtick.labelsize": 12, "ytick.labelsize": 12, "legend.fontsize": 12})
@@ -67,8 +88,11 @@ def _comma_axis(ax, axis="y", nd=2):
 
 
 def _save(fig, name):
-    path = RESULTS_DIR / name
-    fig.savefig(path, dpi=DPI, bbox_inches="tight", facecolor="white")
+    path = RESULTS_DIR / name.replace("fig_apres_", PREFIX)
+    if TRANSPARENT:
+        fig.savefig(path, dpi=DPI, bbox_inches="tight", transparent=True)
+    else:
+        fig.savefig(path, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("  ", path.name)
 
@@ -78,10 +102,13 @@ def _save(fig, name):
 # ----------------------------------------------------------------------------
 
 def fig_eventos():
-    from modeling.features import load_modeling_data
+    from modeling.features import build_dataset
     from modeling.event_study import detect_events, abnormal_returns, placebo_test
 
-    df, data, _ = load_modeling_data(DATA_DIR)
+    # O estudo de eventos só usa as features diárias: não precisa da base horária
+    df = pd.read_csv(DATA_DIR / "integrated_dataframe.csv", index_col="Date", parse_dates=True)
+    n_clusters = int(pd.read_csv(DATA_DIR / "news_clusters.csv")["cluster"].max())
+    data, _ = build_dataset(df, n_clusters)
     r = data["btc_ret_1d"]
     valid = df["news_count"].reindex(data.index) >= 5
     ev = {"pos": detect_events(data["news_tone_z90"], 2.0, "pos", 10, valid),
@@ -94,7 +121,7 @@ def fig_eventos():
          for k, e in ev.items() for w in [(-5, -1), (1, 5)]}
 
     fig, ax = plt.subplots(figsize=(11, 5))
-    ax.axvspan(-5.4, -0.6, color="#f3f3f3", zorder=0)
+    ax.axvspan(-5.4, -0.6, color=SPAN, zorder=0)
     ax.text(-3, 0.97, "5 dias antes", transform=ax.get_xaxis_transform(), ha="center", va="top",
             color=TEXT2, fontsize=12)
     ax.text(5.5, 0.97, "depois do choque", transform=ax.get_xaxis_transform(), ha="center", va="top",
@@ -110,7 +137,8 @@ def fig_eventos():
                     textcoords="offset points", va="center", color=TEXT, fontsize=12)
         if k == "pos":
             antes = car[-1].mean()
-            ax.annotate(f"{br(antes, 1, True)}% antes do choque\n(placebo: p = {br(p[(k, (-5, -1))], 3)})",
+            # p = fração de 1.000 datas sorteadas ao acaso com retorno acumulado tão alto quanto este
+            ax.annotate(f"{br(antes, 1, True)}% antes do choque\n(p = {br(p[(k, (-5, -1))], 3)} contra 1.000 datas sorteadas)",
                         (-1, antes), xytext=(-150, 30), textcoords="offset points", color=TEXT, fontsize=12,
                         arrowprops=dict(arrowstyle="-", color=TEXT2, lw=1))
     ax.axvline(-0.5, color=TEXT2, lw=1, ls="--")
@@ -125,7 +153,7 @@ def fig_eventos():
     ax.set_title("Retorno anormal acumulado (CAR) do BTC em torno dos choques de tom das notícias (média e IC 95%)",
                  loc="left", color=TEXT, fontsize=13)
     _save(fig, "fig_apres_05_eventos.png")
-    print(f"      CAR [−5, −1] positivos = {car_pos_check(r, ev):.2f}% | placebo p = "
+    print(f"      CAR [−5, −1] positivos = {car_pos_check(r, ev):.2f}% | p (datas sorteadas) = "
           f"{ {f'{k} {w}': round(v, 4) for (k, w), v in p.items()} }")
 
 
@@ -379,6 +407,10 @@ def fig_hipotese():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Figuras da apresentação final")
+    parser.add_argument("--tema", choices=["padrao", "teal"], default="padrao",
+                        help="teal = paleta da apresentação 1, salva como fig_apres3_*.png")
+    set_tema(parser.parse_args().tema)
     print("Figuras da apresentação final ->", RESULTS_DIR)
     fig_walk_forward()
     fig_vol_por_ano()
